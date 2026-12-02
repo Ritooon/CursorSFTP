@@ -1,0 +1,5 @@
+{
+  "spec": ["out/test/unit/**/*.test.js", "out/test/integration/**/*.test.js"],
+  "timeout": 20000,
+  "enable-source-maps": true
+}

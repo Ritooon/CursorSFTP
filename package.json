@@ -1,0 +1,258 @@
+{
+  "name": "cursorsftp",
+  "displayName": "CursorSFTP",
+  "description": "Envoie les fichiers de votre workspace vers un serveur SFTP (à la sauvegarde ou à la demande), pour Cursor et VS Code.",
+  "version": "0.1.0",
+  "publisher": "ritooon",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ritooon/CursorSFTP"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "sftp",
+    "ssh",
+    "upload",
+    "deploy",
+    "cursor"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Les réglages SFTP d'un workspace décident vers quel serveur vos fichiers sont envoyés : l'extension n'est active que dans un workspace approuvé."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "L'extension lit les fichiers sur le disque local."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "CursorSFTP.uploadWorkspace",
+        "title": "Envoyer tout le workspace",
+        "category": "CursorSFTP",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "CursorSFTP.uploadActiveFile",
+        "title": "Envoyer le fichier actif",
+        "category": "CursorSFTP",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "CursorSFTP.testConnection",
+        "title": "Tester la connexion",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.disconnect",
+        "title": "Se déconnecter",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.setPassword",
+        "title": "Définir le mot de passe",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.setPassphrase",
+        "title": "Définir la passphrase de la clé SSH",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.clearSecrets",
+        "title": "Effacer le mot de passe et la passphrase enregistrés",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.forgetHostKey",
+        "title": "Oublier l'empreinte du serveur",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.openSettings",
+        "title": "Ouvrir les réglages",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.showLog",
+        "title": "Afficher le journal",
+        "category": "CursorSFTP"
+      },
+      {
+        "command": "CursorSFTP.showMenu",
+        "title": "Menu SFTP",
+        "category": "CursorSFTP"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "CursorSFTP.uploadActiveFile",
+          "when": "editorIsOpen"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "CursorSFTP.uploadActiveFile",
+          "when": "resourceScheme == file && config.CursorSFTP.showEditorButton",
+          "group": "navigation@90"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CursorSFTP",
+      "properties": {
+        "CursorSFTP.host": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "order": 0,
+          "markdownDescription": "Nom d'hôte ou adresse IP du serveur SFTP (sans `sftp://`)."
+        },
+        "CursorSFTP.port": {
+          "type": "integer",
+          "default": 22,
+          "minimum": 1,
+          "maximum": 65535,
+          "scope": "resource",
+          "order": 1,
+          "description": "Port SSH du serveur."
+        },
+        "CursorSFTP.username": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "order": 2,
+          "description": "Nom d'utilisateur SSH."
+        },
+        "CursorSFTP.remotePath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "order": 3,
+          "markdownDescription": "Dossier distant absolu (ex. `/var/www/mon-site`) qui correspond à la racine du dossier du workspace."
+        },
+        "CursorSFTP.uploadMode": {
+          "type": "string",
+          "enum": [
+            "onSave",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Envoie un fichier quand vous l'enregistrez dans l'éditeur.",
+            "Comme « onSave », et envoie aussi les fichiers créés ou modifiés sur le disque par d'autres outils (git, build…). Les modifications sont regroupées, et une confirmation est demandée au-delà de `CursorSFTP.always.maxBatchSize` fichiers. Les suppressions ne sont jamais propagées.",
+            "Aucun envoi automatique : uniquement les commandes manuelles."
+          ],
+          "default": "onSave",
+          "scope": "resource",
+          "order": 4,
+          "description": "Quand envoyer automatiquement les fichiers."
+        },
+        "CursorSFTP.ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".git",
+            ".svn",
+            ".hg",
+            "node_modules",
+            ".vscode",
+            ".DS_Store"
+          ],
+          "scope": "resource",
+          "order": 5,
+          "markdownDescription": "Chemins à ne jamais envoyer, relatifs au dossier du workspace. Un motif sans `/` (ex. `node_modules`, `*.log`) s'applique à n'importe quel niveau ; un motif avec `/` (ex. `dist/**`, `config/local.php`) s'applique depuis la racine. Les dossiers ignorés le sont avec tout leur contenu. La négation `!` n'est pas prise en charge."
+        },
+        "CursorSFTP.privateKeyPath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "order": 6,
+          "markdownDescription": "Chemin d'une clé privée SSH (ex. `~/.ssh/id_ed25519`). Accepte `~` et `${workspaceFolder}`. Si vide, l'authentification se fait par mot de passe. La passphrase éventuelle se définit avec la commande **CursorSFTP : Définir la passphrase de la clé SSH**."
+        },
+        "CursorSFTP.hostFingerprint": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "order": 7,
+          "markdownDescription": "Empreinte SHA256 attendue de la clé du serveur (format `SHA256:…`, comme affiché par `ssh-keygen -lf`). Si vide, l'empreinte est demandée à la première connexion puis mémorisée."
+        },
+        "CursorSFTP.connectTimeout": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 300,
+          "scope": "resource",
+          "order": 8,
+          "description": "Délai maximal de connexion, en secondes."
+        },
+        "CursorSFTP.always.maxBatchSize": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 10000,
+          "scope": "resource",
+          "order": 9,
+          "markdownDescription": "Mode `always` uniquement : au-delà de ce nombre de fichiers modifiés d'un coup sur le disque, l'envoi demande une confirmation au lieu de partir automatiquement."
+        },
+        "CursorSFTP.confirmWorkspaceUpload": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "order": 10,
+          "description": "Demander une confirmation avant d'envoyer tout le workspace."
+        },
+        "CursorSFTP.showEditorButton": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "order": 11,
+          "description": "Afficher un bouton « Envoyer le fichier actif » dans la barre de titre de l'éditeur."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run bundle",
+    "bundle": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "compile": "tsc -p ./",
+    "typecheck": "tsc -p ./ --noEmit",
+    "pretest": "npm run compile",
+    "test": "mocha",
+    "test:unit": "npm run compile && mocha --spec \"out/test/unit/**/*.test.js\"",
+    "test:integration": "npm run compile && mocha --spec \"out/test/integration/**/*.test.js\"",
+    "package": "vsce package --no-dependencies --skip-license",
+    "test:vscode": "npm run compile && node esbuild.mjs && node out/test/vscode/runTest.js"
+  },
+  "dependencies": {
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^18.19.130",
+    "@types/ssh2": "^1.15.6",
+    "@types/vscode": "1.85.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.0",
+    "mocha": "^11.7.0",
+    "typescript": "^5.9.0"
+  }
+}
